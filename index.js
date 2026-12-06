@@ -7,78 +7,42 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.get('/', (req, res) => {
-  res.send('WINDS Bot Status: 24/7 Active & Running');
+  res.send('WINDS Status: 24/7 Active & Running');
 });
 
-const server = app.listen(PORT, '0.0.0.0', () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server is running and listening on port ${PORT}`);
 });
 
+// Keep-alive ping har 5 minute mein
 setInterval(() => {
-  http.get(`http://localhost:${PORT}`, (res) => {}).on('error', (err) => {
+  http.get(`http://localhost:${PORT}`, () => {}).on('error', (err) => {
     console.error('Keep-alive ping error:', err.message);
   });
 }, 5 * 60 * 1000);
 
-client.on('ready', async () => {
+const setDndOnly = () => {
+  if (!client.user) return;
+  client.user.setPresence({
+    status: 'dnd',
+    activities: []
+  });
+};
+
+client.on('ready', () => {
   console.log(`[+] Logged in successfully as ${client.user.tag}!`);
+  setDndOnly();
 
-  let isLiveIndia = true;
-
-  const updateStatus = () => {
-    if (isLiveIndia) {
-      // 1st Status: Only name "LIVE-INDIA" (1 Hour block) - No details, no state
-      client.user.setPresence({
-        status: 'online',
-        activities: [{
-          name: 'LIVE-INDIA',
-          type: 'PLAYING'
-        }]
-      });
-      console.log('[+] Status switched to: LIVE-INDIA (Name Only)');
-    } else {
-      // 2nd Status: Exact old Unity Status (5 Hours block)
-      client.user.setPresence({
-        status: 'online',
-        activities: [{
-          name: 'Unity',
-          type: 'PLAYING',
-          details: 'Editing LIVE-INDIA Scene',
-          state: 'Project Open',
-          application_id: '1566412255757865032',
-          assets: {
-            largeImage: '1000325844',
-            largeText: 'Unity 2022.3.2f1'
-          }
-        }]
-      });
-      console.log('[+] Status switched to: Unity (Exact Old)');
-    }
-  };
-
-  updateStatus();
-
-  const runCycle = async () => {
-    // 1 Hour duration for LIVE-INDIA
-    setTimeout(async () => {
-      isLiveIndia = false;
-      updateStatus();
-
-      // 5 Hours duration for Unity status
-      setTimeout(async () => {
-        isLiveIndia = true;
-        updateStatus();
-        runCycle();
-      }, 5 * 60 * 60 * 1000);
-
-    }, 1 * 60 * 60 * 1000);
-  };
-
-  runCycle();
+  // Har 10 minute mein sirf DND ensure karega, koi activity set nahi hogi
+  setInterval(() => {
+    setDndOnly();
+    console.log('[+] Status maintained: DND (No Activity)');
+  }, 10 * 60 * 1000);
 });
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) {
+  console.error('DISCORD_TOKEN environment variable missing hai!');
   process.exit(1);
 }
 
